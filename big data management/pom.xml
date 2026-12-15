@@ -1,0 +1,10 @@
+<repositories>
+  <repository>
+    <id>aws-java-sdk-bundle-1.12.262</id>
+    <url>https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-bundle/1.12.262</url>
+  </repository>
+  <repository>
+    <id>hadoop-aws-3.3.4</id>
+    <url>https://mvnrepository.com/artifact/org.apache.hadoop/hadoop-aws/3.3.4</url>
+  </repository>
+</repositories>
