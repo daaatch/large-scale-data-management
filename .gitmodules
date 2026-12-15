@@ -1,0 +1,3 @@
+[submodule "big data management/connect-plugins"]
+	path = big data management/connect-plugins
+	url = https://github.com/Aiven-Open/s3-connector-for-apache-kafka
