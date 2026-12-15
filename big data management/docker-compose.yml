@@ -1,0 +1,104 @@
+
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: minio
+    mem_limit: 384m
+    cpus: 0.5
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password123
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - firms-net
+
+  kafka-1:
+    image: apache/kafka:4.3.1
+    container_name: kafka-1
+    mem_limit: 512m
+    cpus: 1.0
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx320M -Xms320M"
+    volumes:
+      - kafka-1-data:/tmp/kraft-combined-logs
+    networks:
+      - firms-net
+
+  kafka-connect:
+    image: apache/kafka:4.3.1
+    container_name: kafka-connect
+    depends_on:
+      - kafka-1
+      - minio
+    mem_limit: 850m
+    cpus: 1.0
+    ports:
+      - "8083:8083"
+    environment:
+      KAFKA_HEAP_OPTS: "-Xmx576M -Xms576M"
+    volumes:
+      - ./connect-plugins:/opt/kafka/plugins:ro
+      - ./connect-distributed.properties:/opt/kafka/config/connect-distributed.properties:ro
+    command: ["/opt/kafka/bin/connect-distributed.sh", "/opt/kafka/config/connect-distributed.properties"]
+    networks:
+      - firms-net
+
+  spark-master:
+    image: apache/spark:3.5.1
+    container_name: spark-master
+    mem_limit: 384m
+    cpus: 0.5
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    environment:
+      SPARK_DAEMON_MEMORY: 256m
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    volumes:
+      - ./spark-jars:/opt/spark/extra-jars:ro
+      - ./batch_analysis.py:/opt/spark/work-dir/batch_analysis.py:ro
+    networks:
+      - firms-net
+
+  spark-worker-1:
+    image: apache/spark:3.5.1
+    container_name: spark-worker-1
+    depends_on:
+      - spark-master
+    mem_limit: 1500m
+    cpus: 1.5
+    environment:
+      SPARK_WORKER_MEMORY: 1200m
+      SPARK_WORKER_CORES: 2
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    volumes:
+      - ./spark-jars:/opt/spark/extra-jars:ro
+    networks:
+      - firms-net
+
+volumes:
+  minio-data:
+  kafka-1-data:
+
+networks:
+  firms-net:
+    driver: bridge
