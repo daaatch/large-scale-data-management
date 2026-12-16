@@ -1,0 +1,23 @@
+{
+  "name": "firms-s3-sink",
+  "config": {
+    "connector.class": "io.aiven.kafka.connect.s3.AivenKafkaConnectS3SinkConnector",
+    "tasks.max": "1",
+    "topics": "firms-detections",
+    "aws.s3.endpoint": "http://minio:9000",
+    "aws.s3.region": "us-east-1",
+    "aws.access.key.id": "admin",
+    "aws.secret.access.key": "password123",
+    "aws.s3.bucket.name": "firms-data",
+    "format.output.type": "parquet",
+    "format.output.fields": "value",
+    "format.output.envelope": "false",
+    "file.compression.type": "snappy",
+    "file.max.records": "100000",
+    "file.name.template": "{{topic}}/dt={{timestamp:unit=yyyy}}-{{timestamp:unit=MM}}-{{timestamp:unit=dd}}/{{topic}}-{{partition}}-{{start_offset}}.parquet",
+    "timestamp.source": "wallclock",
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "true"
+  }
+}
